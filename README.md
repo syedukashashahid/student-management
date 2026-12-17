@@ -1,0 +1,110 @@
+# Student Management System
+
+A web page for adding, viewing, editing and deleting student records. The records are stored in MySQL.
+
+Built with HTML, CSS, Bootstrap 5, JavaScript, jQuery, DataTables, PHP (PDO) and MySQL.
+
+## 1. Install and run with XAMPP
+
+1. Install XAMPP from <https://www.apachefriends.org>. Choose a version with PHP 7.4 or newer.
+2. Unzip the project and copy the whole `student-management` folder into XAMPP's `htdocs` folder:
+   - Windows: `C:\xampp\htdocs\student-management`
+   - macOS: `/Applications/XAMPP/htdocs/student-management`
+   - Linux: `/opt/lampp/htdocs/student-management`
+3. Open the XAMPP Control Panel and start **Apache** and **MySQL**.
+4. Import the database (section 2).
+5. Open <http://localhost/student-management/> in your browser.
+
+You need an internet connection, because Bootstrap, jQuery and DataTables load from a CDN.
+
+Do not open `index.php` by double-clicking it. PHP only runs through the `http://localhost/...` address.
+
+## 2. Import the database with phpMyAdmin
+
+1. Open <http://localhost/phpmyadmin>.
+2. Click the **Import** tab at the top. You do not need to create or select a database first.
+3. Click **Choose File** and select `database.sql` from the project folder.
+4. Click **Import** (called **Go** in older versions) at the bottom of the page.
+5. `student_management` appears on the left. Open it, then open `students`. You should see 12 sample records.
+
+XAMPP's default MySQL login is `root` with an empty password. If yours is different, change `DB_USER` and `DB_PASS` at the top of `db.php`. If MySQL uses another port, change `DB_PORT`.
+
+## 3. The files
+
+All files belong in the same `student-management` folder.
+
+| File | Purpose |
+|---|---|
+| `database.sql` | Creates the database, the `students` table and the sample records. Used once, during setup. |
+| `db.php` | Holds the database login, the connection, the validation rules and other shared functions. |
+| `index.php` | The dashboard you see: the table, the modals and the JavaScript. |
+| `fetch_students.php` | Sends all students to the table. |
+| `get_student.php` | Sends one student to the View, Edit and Delete modals. |
+| `add_student.php` | Checks the form and inserts a new student. |
+| `update_student.php` | Checks the form and changes an existing student. |
+| `delete_student.php` | Deletes one student. |
+
+### How they connect
+
+```
+Browser (index.php)  --AJAX-->  fetch / get / add / update / delete .php  -->  db.php  -->  MySQL
+                     <--JSON--
+```
+
+Example, adding a student:
+
+1. You click **Add Student**. `index.php` opens the modal.
+2. You save. jQuery sends the form to `add_student.php` without reloading the page.
+3. `add_student.php` uses `db.php` to check every field and to connect to MySQL.
+4. It inserts the record with a prepared statement and answers with JSON.
+5. `index.php` closes the modal, shows the message and asks `fetch_students.php` for the new list.
+
+Add and Edit share one modal, because their fields are the same. JavaScript changes the title and the file that receives the form.
+
+## 4. CDN links
+
+These are already in `index.php`.
+
+```
+https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css
+https://cdn.jsdelivr.net/npm/datatables.net-bs5@2.1.8/css/dataTables.bootstrap5.min.css
+https://cdn.jsdelivr.net/npm/datatables.net-responsive-bs5@3.0.3/css/responsive.bootstrap5.min.css
+
+https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js
+https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js
+https://cdn.jsdelivr.net/npm/datatables.net@2.1.8/js/dataTables.min.js
+https://cdn.jsdelivr.net/npm/datatables.net-bs5@2.1.8/js/dataTables.bootstrap5.min.js
+https://cdn.jsdelivr.net/npm/datatables.net-responsive@3.0.3/js/dataTables.responsive.min.js
+https://cdn.jsdelivr.net/npm/datatables.net-responsive-bs5@3.0.3/js/responsive.bootstrap5.min.js
+```
+
+## 5. Test it
+
+| Test | What to do | What should happen |
+|---|---|---|
+| Create | Click **Add Student**, fill in every field, save. | A green message appears, the student is at the top, and the total goes up by 1. |
+| Validation | Click **Add Student** and save the empty form. | Every required field turns red. Nothing is saved. |
+| Duplicate email | Add a student with `bilal.ahmed@example.com`. | The email field says another student already uses it. |
+| Read | Click **View** on any student. | A modal shows all 10 fields. |
+| Update | Click **Edit**, change the semester, save. | The row shows the new value. |
+| Delete | Click **Delete**, then **Cancel**. Repeat and confirm. | Cancel keeps the student. Confirming removes the row and lowers the total. |
+| Search | Type `Karachi` in the search box. | Only students with a matching field remain. |
+| Sorting | Click the **Full Name** heading twice. | The order changes to A-Z, then Z-A. |
+| Pagination | Change the entries dropdown to 5. | The table splits into more pages. |
+| Responsive | Make the browser window narrow. | Some columns move under the arrow beside the ID. |
+| Permanent storage | Reload the page, then look at `students` in phpMyAdmin. | Your changes are in both places. |
+
+## 6. If something goes wrong
+
+| Problem | Fix |
+|---|---|
+| "Could not connect to the database" | Start MySQL in XAMPP, import `database.sql`, and check the login in `db.php`. |
+| "Something went wrong on the server" | Check that the `students` table exists. Details are in XAMPP's `apache/logs/error.log` or `php/logs/php_error_log`. |
+| You see PHP code instead of the page | Open it through `http://localhost/student-management/`, not as a file. |
+| The page has no styling | Check your internet connection. |
+| Apache or MySQL does not start | Another program is probably using port 80 or 3306. Close it, or change the port in XAMPP. |
+
+## 7. Limits
+
+- **There is no login.** Anyone who can open the page can change the records. Use it only on your own computer until you add a login, CSRF protection and a separate MySQL user with a password.
+- **The table loads every student at once.** This is simple and fine for a few thousand records. For many more, switch DataTables to server-side processing.

@@ -1,0 +1,174 @@
+<?php
+// Shared by every other PHP file: the database settings, the connection,
+// and the helper functions that more than one file needs.
+
+// XAMPP's default MySQL login is "root" with an empty password.
+const DB_HOST = '127.0.0.1';
+const DB_PORT = '3306';
+const DB_NAME = 'student_management';
+const DB_USER = 'root';
+const DB_PASS = '';
+
+// Allowed choices. The form and the validation both use these lists,
+// so adding a department here is enough to make it work everywhere.
+const GENDERS = ['Male', 'Female', 'Other'];
+const DEPARTMENTS = [
+    'Business Administration',
+    'Computer Science',
+    'Electrical Engineering',
+    'English',
+    'Information Technology',
+    'Mathematics',
+    'Physics',
+    'Software Engineering',
+];
+const MAX_SEMESTER = 8;
+
+// Opens the connection to MySQL.
+function get_db()
+{
+    try {
+        return new PDO(
+            'mysql:host=' . DB_HOST . ';port=' . DB_PORT . ';dbname=' . DB_NAME . ';charset=utf8mb4',
+            DB_USER,
+            DB_PASS,
+            [
+                PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                PDO::ATTR_EMULATE_PREPARES   => false, // real prepared statements
+            ]
+        );
+    } catch (PDOException $e) {
+        error_log($e->getMessage());
+        send_json([
+            'success' => false,
+            'message' => 'Could not connect to the database. Check that MySQL is running, '
+                       . 'database.sql has been imported, and the login in db.php is correct.',
+        ], 500);
+    }
+}
+
+// Sends a JSON answer to the browser and stops the script.
+function send_json($data, $status = 200)
+{
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($data);
+    exit;
+}
+
+// Any unexpected error is written to the PHP error log.
+// The browser only gets a general message, not database details.
+set_exception_handler(function ($e) {
+    error_log((string) $e);
+    send_json(['success' => false, 'message' => 'Something went wrong on the server. Please try again.'], 500);
+});
+
+// Add, update and delete change data, so they only accept POST requests.
+function require_post()
+{
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        header('Allow: POST');
+        send_json(['success' => false, 'message' => 'This page only accepts POST requests.'], 405);
+    }
+}
+
+// Returns the student ID as a whole number, or stops if it is not valid.
+function require_id($value)
+{
+    $id = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if ($id === false) {
+        send_json(['success' => false, 'message' => 'Invalid student ID.'], 400);
+    }
+    return $id;
+}
+
+// Reads the nine editable fields from the submitted form and checks them.
+// Returns the clean values, or stops and sends back one message per wrong field.
+function get_valid_student()
+{
+    $fields = ['full_name', 'father_name', 'email', 'phone', 'gender',
+               'date_of_birth', 'department', 'semester', 'address'];
+    $student = [];
+    $errors = [];
+
+    foreach ($fields as $field) {
+        $value = $_POST[$field] ?? '';
+        $student[$field] = is_string($value) ? trim($value) : '';
+        if ($student[$field] === '') {
+            $errors[$field] = 'This field is required.';
+        } elseif (!mb_check_encoding($student[$field], 'UTF-8')) {
+            $errors[$field] = 'This field contains invalid characters.';
+        }
+    }
+
+    // Adds an error only if the field does not already have one.
+    $check = function ($field, $is_valid, $message) use (&$errors) {
+        if (!isset($errors[$field]) && !$is_valid) {
+            $errors[$field] = $message;
+        }
+    };
+
+    // Letters of any language, plus spaces, dots, apostrophes and hyphens.
+    $name_pattern = "/^[\p{L}\p{M} .'’-]{2,100}$/u";
+    $name_message = 'Use 2 to 100 letters. Spaces, dots, apostrophes and hyphens are allowed.';
+    $check('full_name', preg_match($name_pattern, $student['full_name']), $name_message);
+    $check('father_name', preg_match($name_pattern, $student['father_name']), $name_message);
+
+    $check(
+        'email',
+        filter_var($student['email'], FILTER_VALIDATE_EMAIL) && strlen($student['email']) <= 150,
+        'Enter a valid email address.'
+    );
+
+    $digits = strlen(preg_replace('/\D/', '', $student['phone']));
+    $check(
+        'phone',
+        preg_match('/^\+?[0-9 -]{7,19}$/', $student['phone']) && $digits >= 7 && $digits <= 15,
+        'Enter 7 to 15 digits. Spaces, hyphens and a leading + are allowed.'
+    );
+
+    $check('gender', in_array($student['gender'], GENDERS, true), 'Choose a gender from the list.');
+    $check('department', in_array($student['department'], DEPARTMENTS, true), 'Choose a department from the list.');
+
+    // Comparing the formatted date rejects impossible dates such as 2004-02-31.
+    $date = DateTime::createFromFormat('!Y-m-d', $student['date_of_birth']);
+    $check(
+        'date_of_birth',
+        $date && $date->format('Y-m-d') === $student['date_of_birth']
+            && $student['date_of_birth'] >= '1900-01-01'
+            && $student['date_of_birth'] < date('Y-m-d'),
+        'Enter a real date in the past.'
+    );
+
+    $semester = filter_var(
+        $student['semester'],
+        FILTER_VALIDATE_INT,
+        ['options' => ['min_range' => 1, 'max_range' => MAX_SEMESTER]]
+    );
+    $check('semester', $semester !== false, 'Choose a semester from 1 to ' . MAX_SEMESTER . '.');
+
+    $check('address', mb_strlen($student['address'], 'UTF-8') <= 255, 'Use 255 characters or fewer.');
+
+    if ($errors) {
+        send_json(['success' => false, 'message' => 'Please correct the highlighted fields.', 'errors' => $errors], 422);
+    }
+    return $student;
+}
+
+// Runs an INSERT or UPDATE. MySQL error 1062 means the email is already used.
+function save_student($statement, $values)
+{
+    try {
+        $statement->execute($values);
+    } catch (PDOException $e) {
+        if (($e->errorInfo[1] ?? 0) === 1062) {
+            send_json([
+                'success' => false,
+                'message' => 'Please correct the highlighted fields.',
+                'errors'  => ['email' => 'Another student already uses this email address.'],
+            ], 422);
+        }
+        throw $e;
+    }
+}
