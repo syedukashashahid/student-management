@@ -20,6 +20,7 @@ require 'db.php';
 <nav class="navbar bg-primary shadow-sm" data-bs-theme="dark">
     <div class="container-xxl">
         <span class="navbar-brand mb-0 fw-semibold">Student Management System</span>
+        <a class="btn btn-outline-light btn-sm" href="logout.php">Log out</a>
     </div>
 </nav>
 
@@ -223,6 +224,10 @@ $(function () {
 
     // Runs when a request fails. Shows the server's message if it sent one.
     function showRequestError(xhr) {
+        if (xhr.status === 401) {   // the login has expired
+            window.location.href = 'login.php';
+            return;
+        }
         const answer = xhr.responseJSON;
         showAlert('danger', answer && answer.message ? answer.message : 'Could not reach the server. Please try again.');
     }

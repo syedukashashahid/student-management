@@ -13,7 +13,7 @@ Built with HTML, CSS, Bootstrap 5, JavaScript, jQuery, DataTables, PHP (PDO) and
    - Linux: `/opt/lampp/htdocs/student-management`
 3. Open the XAMPP Control Panel and start **Apache** and **MySQL**.
 4. Import the database (section 2).
-5. Open <http://localhost/student-management/> in your browser.
+5. Open <http://localhost/student-management/> in your browser and log in with `admin` and `admin123`. This password only works on your own computer.
 
 You need an internet connection, because Bootstrap, jQuery and DataTables load from a CDN.
 
@@ -38,6 +38,7 @@ All files belong in the same `student-management` folder.
 | `database.sql` | Creates the MySQL database, the `students` table and the sample records. Used once, during setup. |
 | `database_neon.sql` | The same table and sample records for Neon. Only needed for the online version. |
 | `db.php` | Holds the database login, the connection, the validation rules and other shared functions. |
+| `login.php`, `logout.php` | The login page, and the page that logs you out. |
 | `index.php` | The dashboard you see: the table, the modals and the JavaScript. |
 | `fetch_students.php` | Sends all students to the table. |
 | `get_student.php` | Sends one student to the View, Edit and Delete modals. |
@@ -85,6 +86,7 @@ https://cdn.jsdelivr.net/npm/datatables.net-responsive-bs5@3.0.3/js/responsive.b
 
 | Test | What to do | What should happen |
 |---|---|---|
+| Login | Enter a wrong password, then the right one. | The wrong one shows an error. The right one opens the dashboard. |
 | Create | Click **Add Student**, fill in every field, save. | A green message appears, the student is at the top, and the total goes up by 1. |
 | Validation | Click **Add Student** and save the empty form. | Every required field turns red. Nothing is saved. |
 | Duplicate email | Add a student with `bilal.ahmed@example.com`. | The email field says another student already uses it. |
@@ -109,7 +111,7 @@ https://cdn.jsdelivr.net/npm/datatables.net-responsive-bs5@3.0.3/js/responsive.b
 
 ## 7. Limits
 
-- **The login is basic.** Locally there is no login. Online, everyone shares one user name and password, and there is no limit on wrong guesses. Use a long random password, and do not store real student data online with this setup.
+- **The login is basic.** Everyone shares one user name and password, and there is no limit on wrong guesses. Use a long random password, and do not store real student data online with this setup.
 - **The table loads every student at once.** This is simple and fine for a few thousand records. For many more, switch DataTables to server-side processing.
 
 ## 8. Put it online with Vercel and Neon

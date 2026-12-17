@@ -12,8 +12,12 @@ const DB_PASS = '';
 // Online (Vercel): these come from environment variables, so no online password
 // is ever written in this file. When DATABASE_URL exists, Neon is used instead of MySQL.
 define('DATABASE_URL', getenv('DATABASE_URL') ?: '');
+
+// The login. "admin123" only works on your own computer. Online, APP_PASSWORD must be set.
 define('APP_USER', getenv('APP_USER') ?: 'admin');
-define('APP_PASSWORD', getenv('APP_PASSWORD') ?: '');
+define('APP_PASSWORD', getenv('APP_PASSWORD') ?: (DATABASE_URL === '' ? 'admin123' : ''));
+const LOGIN_COOKIE = 'student_login';
+const LOGIN_HOURS = 8;
 
 // Allowed choices. The form and the validation both use these lists,
 // so adding a department here is enough to make it work everywhere.
@@ -87,25 +91,51 @@ set_exception_handler(function ($e) {
     send_json(['success' => false, 'message' => 'Something went wrong on the server. Please try again.'], 500);
 });
 
-// Asks for the user name and password. Every PHP file loads db.php,
-// so this one check protects the page and all of its data.
-function require_login()
+// Pages with student data must not be kept in the browser's cache after logout.
+header('Cache-Control: no-store');
+
+if (APP_PASSWORD === '') {
+    send_json(['success' => false, 'message' => 'Set APP_PASSWORD before using this site online.'], 503);
+}
+
+// Creates the signature that proves a login cookie was made by this site.
+// PHP's normal sessions are not used, because Vercel does not keep their files.
+function login_signature($expires)
 {
-    if (APP_PASSWORD === '') {
-        // Without a password, only the local XAMPP setup may run.
-        if (DATABASE_URL !== '') {
-            send_json(['success' => false, 'message' => 'Set APP_PASSWORD before using this site online.'], 503);
-        }
-        return;
-    }
-    $user_ok = hash_equals(APP_USER, $_SERVER['PHP_AUTH_USER'] ?? '');
-    $password_ok = hash_equals(APP_PASSWORD, $_SERVER['PHP_AUTH_PW'] ?? '');
-    if (!$user_ok || !$password_ok) {
-        header('WWW-Authenticate: Basic realm="Student Management System"');
+    return hash_hmac('sha256', APP_USER . '|' . $expires, APP_PASSWORD);
+}
+
+// Saves the login cookie. An empty value removes it.
+function set_login_cookie($value)
+{
+    setcookie(LOGIN_COOKIE, $value, [
+        'expires'  => $value === '' ? 1 : 0,   // 0 = until the browser is closed
+        'path'     => '/',
+        'secure'   => DATABASE_URL !== '',     // online: only send it over https
+        'httponly' => true,                    // JavaScript cannot read it
+        'samesite' => 'Strict',                // other websites cannot use it
+    ]);
+}
+
+function is_logged_in()
+{
+    $cookie = $_COOKIE[LOGIN_COOKIE] ?? '';
+    $parts = is_string($cookie) ? explode('.', $cookie) : [];
+    return count($parts) === 2
+        && ctype_digit($parts[0])
+        && (int) $parts[0] > time()
+        && hash_equals(login_signature($parts[0]), $parts[1]);
+}
+
+// Every PHP file loads db.php, so every file needs a login
+// unless it says it is public. Only login.php does that.
+if (!defined('PUBLIC_PAGE') && !is_logged_in()) {
+    if (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'XMLHttpRequest') {
         send_json(['success' => false, 'message' => 'Please log in.'], 401);
     }
+    header('Location: login.php');
+    exit;
 }
-require_login();
 
 // Add, update and delete change data, so they only accept POST requests.
 // jQuery adds the X-Requested-With header. A form on another website cannot,
