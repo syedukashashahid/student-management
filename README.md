@@ -1,6 +1,6 @@
 # Student Management System
 
-A web application for adding, viewing, editing and deleting student records. All work is done from one dashboard with a searchable table and pop-up forms.
+A web application for adding, viewing, editing and deleting student records. All work is done from one dashboard with a searchable table.
 
 **Submitted by:** Syed Ukasha
 
@@ -15,7 +15,9 @@ The sample students are invented. Please do not enter real personal information.
 
 ## Features
 
-- **Create, read, update and delete** students through Bootstrap modals, without reloading the page
+- **Add students directly in the table:** a new row opens at the top with one box under each heading
+- **View, edit and delete** students through Bootstrap modals
+- **No page reloads:** every change is saved with AJAX
 - **Data table** with search, sorting, pagination and a "show entries" dropdown
 - **Total Students counter** that updates after every change
 - **Validation** in the browser and again on the server, with a clear message for each field
@@ -86,13 +88,13 @@ Browser (index.php)  --AJAX-->  fetch / get / add / update / delete .php  -->  d
 
 Example, adding a student:
 
-1. You click **Add Student**. `index.php` opens the modal.
-2. You save. jQuery sends the form to `add_student.php` without reloading the page.
+1. You click **Add Student**. `index.php` shows an empty row at the top of the table.
+2. You click **Save**. jQuery sends the row to `add_student.php` without reloading the page.
 3. `add_student.php` uses `db.php` to check every field and to connect to MySQL.
 4. It inserts the record with a prepared statement and answers with JSON.
-5. `index.php` closes the modal, shows the message and asks `fetch_students.php` for the new list.
+5. `index.php` closes the row, shows the message and asks `fetch_students.php` for the new list.
 
-Add and Edit share one modal, because their fields are the same. JavaScript changes the title and the file that receives the form.
+Adding happens in a table row, and editing happens in a modal. Both use the same JavaScript function, `saveForm`, to check and send the data.
 
 ## 4. CDN links
 
@@ -116,8 +118,8 @@ https://cdn.jsdelivr.net/npm/datatables.net-responsive-bs5@3.0.3/js/responsive.b
 | Test | What to do | What should happen |
 |---|---|---|
 | Login | Enter a wrong password, then the right one. | The wrong one shows an error. The right one opens the dashboard. |
-| Create | Click **Add Student**, fill in every field, save. | A green message appears, the student is at the top, and the total goes up by 1. |
-| Validation | Click **Add Student** and save the empty form. | Every required field turns red. Nothing is saved. |
+| Create | Click **Add Student**, fill in the new table row, click **Save**. | A green message appears, the student is at the top, and the total goes up by 1. |
+| Validation | Click **Add Student** and save the empty row. | Every required field turns red. Nothing is saved. |
 | Duplicate email | Add a student with `bilal.ahmed@example.com`. | The email field says another student already uses it. |
 | Read | Click **View** on any student. | A modal shows all 10 fields. |
 | Update | Click **Edit**, change the semester, save. | The row shows the new value. |
