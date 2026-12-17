@@ -12,8 +12,7 @@ CREATE TABLE IF NOT EXISTS students (
     date_of_birth DATE         NOT NULL,
     department    VARCHAR(100) NOT NULL,
     semester      SMALLINT     NOT NULL CHECK (semester > 0),
-    address       VARCHAR(255) NOT NULL,
-    photo         TEXT                          -- optional: a small JPEG stored as text
+    address       VARCHAR(255) NOT NULL
 );
 
 -- Two students cannot share an email. LOWER makes A@x.com and a@x.com count as the same.

@@ -8,9 +8,9 @@ $student = get_valid_student();
 // student_id is left out because the database creates it.
 $statement = get_db()->prepare(
     'INSERT INTO students
-        (full_name, father_name, email, phone, gender, date_of_birth, department, semester, address, photo)
+        (full_name, father_name, email, phone, gender, date_of_birth, department, semester, address)
      VALUES
-        (:full_name, :father_name, :email, :phone, :gender, :date_of_birth, :department, :semester, :address, :photo)'
+        (:full_name, :father_name, :email, :phone, :gender, :date_of_birth, :department, :semester, :address)'
 );
 save_student($statement, $student);
 

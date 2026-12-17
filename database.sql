@@ -21,7 +21,6 @@ CREATE TABLE IF NOT EXISTS students (
     department    VARCHAR(100) NOT NULL,
     semester      TINYINT UNSIGNED NOT NULL,
     address       VARCHAR(255) NOT NULL,
-    photo         TEXT         NULL,       -- optional: a small JPEG stored as text
     PRIMARY KEY (student_id),
     UNIQUE KEY unique_email (email)        -- two students cannot share an email
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

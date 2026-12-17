@@ -34,11 +34,6 @@ const DEPARTMENTS = [
 ];
 const MAX_SEMESTER = 8;
 
-// The columns sent to the browser. The photo itself is large, so only a short code (MD5)
-// is sent. It is empty if there is no photo, and it changes when the photo changes.
-const STUDENT_COLUMNS = 'student_id, full_name, father_name, email, phone, gender,
-    date_of_birth, department, semester, address, MD5(photo) AS photo';
-
 // Opens the connection: Neon when online, MySQL on your own computer.
 function get_db()
 {
@@ -166,7 +161,7 @@ function require_id($value)
     return $id;
 }
 
-// Reads the nine editable fields and the optional photo from the submitted form and checks them.
+// Reads the nine editable fields from the submitted form and checks them.
 // Returns the clean values, or stops and sends back one message per wrong field.
 function get_valid_student()
 {
@@ -232,15 +227,6 @@ function get_valid_student()
     $check('semester', $semester !== false, 'Choose a semester from 1 to ' . MAX_SEMESTER . '.');
 
     $check('address', mb_strlen($student['address'], 'UTF-8') <= 255, 'Use 255 characters or fewer.');
-
-    // The photo is optional. The browser sends it as a small JPEG written as base64 text.
-    $photo = $_POST['photo'] ?? '';
-    $student['photo'] = is_string($photo) && $photo !== '' ? $photo : null;
-    if ($student['photo'] !== null) {
-        $image = strlen($photo) <= 60000 ? base64_decode($photo, true) : false;
-        $info = $image ? @getimagesizefromstring($image) : false;
-        $check('photo', $info && $info[2] === IMAGETYPE_JPEG, 'This photo could not be used. Choose another one.');
-    }
 
     if ($errors) {
         send_json(['success' => false, 'message' => 'Please correct the highlighted fields.', 'errors' => $errors], 422);
