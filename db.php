@@ -2,12 +2,18 @@
 // Shared by every other PHP file: the database settings, the connection,
 // and the helper functions that more than one file needs.
 
-// XAMPP's default MySQL login is "root" with an empty password.
+// On your own computer: XAMPP's default MySQL login, "root" with no password.
 const DB_HOST = '127.0.0.1';
 const DB_PORT = '3306';
 const DB_NAME = 'student_management';
 const DB_USER = 'root';
 const DB_PASS = '';
+
+// Online (Vercel): these come from environment variables, so no online password
+// is ever written in this file. When DATABASE_URL exists, Neon is used instead of MySQL.
+define('DATABASE_URL', getenv('DATABASE_URL') ?: '');
+define('APP_USER', getenv('APP_USER') ?: 'admin');
+define('APP_PASSWORD', getenv('APP_PASSWORD') ?: '');
 
 // Allowed choices. The form and the validation both use these lists,
 // so adding a department here is enough to make it work everywhere.
@@ -24,26 +30,43 @@ const DEPARTMENTS = [
 ];
 const MAX_SEMESTER = 8;
 
-// Opens the connection to MySQL.
+// Opens the connection: Neon when online, MySQL on your own computer.
 function get_db()
 {
+    $options = [
+        PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        PDO::ATTR_EMULATE_PREPARES   => false, // values are always sent separately from the SQL
+    ];
+
     try {
+        if (DATABASE_URL !== '') {
+            // DATABASE_URL looks like postgresql://user:password@host/database?...
+            $url = parse_url(DATABASE_URL);
+            // Neon shares connections between requests, so do not keep named statements open.
+            $options[PDO::PGSQL_ATTR_DISABLE_PREPARES] = true;
+            return new PDO(
+                'pgsql:host=' . $url['host'] . ';port=' . ($url['port'] ?? 5432)
+                    . ';dbname=' . rawurldecode(ltrim($url['path'], '/'))
+                    // Encrypt the connection and check that the server really is Neon.
+                    . ';sslmode=verify-full;sslrootcert=' . __DIR__ . '/isrg-root-x1.pem',
+                rawurldecode($url['user']),
+                rawurldecode($url['pass']),
+                $options
+            );
+        }
         return new PDO(
             'mysql:host=' . DB_HOST . ';port=' . DB_PORT . ';dbname=' . DB_NAME . ';charset=utf8mb4',
             DB_USER,
             DB_PASS,
-            [
-                PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES   => false, // real prepared statements
-            ]
+            $options
         );
     } catch (PDOException $e) {
         error_log($e->getMessage());
         send_json([
             'success' => false,
-            'message' => 'Could not connect to the database. Check that MySQL is running, '
-                       . 'database.sql has been imported, and the login in db.php is correct.',
+            'message' => 'Could not connect to the database. Check that it is running '
+                       . 'and that the database settings are correct.',
         ], 500);
     }
 }
@@ -64,12 +87,37 @@ set_exception_handler(function ($e) {
     send_json(['success' => false, 'message' => 'Something went wrong on the server. Please try again.'], 500);
 });
 
+// Asks for the user name and password. Every PHP file loads db.php,
+// so this one check protects the page and all of its data.
+function require_login()
+{
+    if (APP_PASSWORD === '') {
+        // Without a password, only the local XAMPP setup may run.
+        if (DATABASE_URL !== '') {
+            send_json(['success' => false, 'message' => 'Set APP_PASSWORD before using this site online.'], 503);
+        }
+        return;
+    }
+    $user_ok = hash_equals(APP_USER, $_SERVER['PHP_AUTH_USER'] ?? '');
+    $password_ok = hash_equals(APP_PASSWORD, $_SERVER['PHP_AUTH_PW'] ?? '');
+    if (!$user_ok || !$password_ok) {
+        header('WWW-Authenticate: Basic realm="Student Management System"');
+        send_json(['success' => false, 'message' => 'Please log in.'], 401);
+    }
+}
+require_login();
+
 // Add, update and delete change data, so they only accept POST requests.
+// jQuery adds the X-Requested-With header. A form on another website cannot,
+// so other sites cannot change records through a logged-in browser.
 function require_post()
 {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         header('Allow: POST');
         send_json(['success' => false, 'message' => 'This page only accepts POST requests.'], 405);
+    }
+    if (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') !== 'XMLHttpRequest') {
+        send_json(['success' => false, 'message' => 'This request did not come from the dashboard.'], 403);
     }
 }
 
@@ -156,13 +204,14 @@ function get_valid_student()
     return $student;
 }
 
-// Runs an INSERT or UPDATE. MySQL error 1062 means the email is already used.
+// Runs an INSERT or UPDATE. An email that is already used gives
+// error 1062 in MySQL and error 23505 in Neon (Postgres).
 function save_student($statement, $values)
 {
     try {
         $statement->execute($values);
     } catch (PDOException $e) {
-        if (($e->errorInfo[1] ?? 0) === 1062) {
+        if (($e->errorInfo[1] ?? 0) === 1062 || ($e->errorInfo[0] ?? '') === '23505') {
             send_json([
                 'success' => false,
                 'message' => 'Please correct the highlighted fields.',

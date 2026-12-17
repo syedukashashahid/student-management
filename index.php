@@ -47,7 +47,7 @@ require 'db.php';
             <button type="button" id="addButton" class="btn btn-primary">Add Student</button>
         </div>
         <div class="card-body">
-            <!-- The rows are loaded from MySQL by DataTables -->
+            <!-- The rows are loaded from the database by DataTables -->
             <table id="studentsTable" class="table table-hover align-middle w-100">
                 <thead class="table-light">
                     <tr>

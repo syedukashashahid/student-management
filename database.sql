@@ -1,4 +1,4 @@
--- Student Management System: database, table and sample records.
+-- Student Management System: database, table and sample records for MySQL (XAMPP).
 -- Import this file through phpMyAdmin (see README.md).
 -- It is safe to import twice: it never deletes existing students.
 
