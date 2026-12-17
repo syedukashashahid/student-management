@@ -4,7 +4,7 @@ require 'db.php';
 
 $id = require_id($_GET['student_id'] ?? '');
 
-$statement = get_db()->prepare('SELECT * FROM students WHERE student_id = ?');
+$statement = get_db()->prepare('SELECT ' . STUDENT_COLUMNS . ' FROM students WHERE student_id = ?');
 $statement->execute([$id]);
 $student = $statement->fetch();
 

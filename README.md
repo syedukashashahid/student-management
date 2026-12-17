@@ -11,11 +11,12 @@ A web application for adding, viewing, editing and deleting student records. All
 | **Username** | `admin` |
 | **Password** | `syed1234` |
 
-The sample students are invented. Please do not enter real personal information.
+The sample students are invented. Please do not enter real personal information or photos of real people.
 
 ## Features
 
 - **Add students directly in the table:** a new row opens at the top with one box under each heading
+- **Student photos:** upload one when adding or editing. A student without a photo gets a drawn dummy picture
 - **View, edit and delete** students through Bootstrap modals
 - **No page reloads:** every change is saved with AJAX
 - **Data table** with search, sorting, pagination and a "show entries" dropdown
@@ -33,7 +34,7 @@ HTML5, CSS3, Bootstrap 5, JavaScript, jQuery (AJAX), DataTables, PHP (PDO) and M
 
 ## Student fields
 
-Student ID (created automatically), Full Name, Father Name, Email Address, Phone Number, Gender, Date of Birth, Department, Semester and Address.
+Student ID (created automatically), Full Name, Father Name, Email Address, Phone Number, Gender, Date of Birth, Department, Semester and Address, plus an optional photo.
 
 ## 1. Install and run with XAMPP
 
@@ -73,6 +74,7 @@ All files belong in the same `student-management` folder.
 | `index.php` | The dashboard you see: the table, the modals and the JavaScript. |
 | `fetch_students.php` | Sends all students to the table. |
 | `get_student.php` | Sends one student to the View, Edit and Delete modals. |
+| `photo.php` | Sends one student's photo as a picture. |
 | `add_student.php` | Checks the form and inserts a new student. |
 | `update_student.php` | Checks the form and changes an existing student. |
 | `delete_student.php` | Deletes one student. |
@@ -95,6 +97,16 @@ Example, adding a student:
 5. `index.php` closes the row, shows the message and asks `fetch_students.php` for the new list.
 
 Adding happens in a table row, and editing happens in a modal. Both use the same JavaScript function, `saveForm`, to check and send the data.
+
+### How photos work
+
+The browser cuts the chosen picture to a 200 x 200 square and sends it with the form. The server checks that it is a real JPEG and saves it in the `photo` column. Photos are kept in the database because Vercel does not keep uploaded files.
+
+**If your table was created before photos were added,** run this once in phpMyAdmin (SQL tab, inside `student_management`) and in Neon's SQL Editor. It keeps all existing students:
+
+```sql
+ALTER TABLE students ADD COLUMN IF NOT EXISTS photo TEXT;
+```
 
 ## 4. CDN links
 
@@ -121,7 +133,8 @@ https://cdn.jsdelivr.net/npm/datatables.net-responsive-bs5@3.0.3/js/responsive.b
 | Create | Click **Add Student**, fill in the new table row, click **Save**. | A green message appears, the student is at the top, and the total goes up by 1. |
 | Validation | Click **Add Student** and save the empty row. | Every required field turns red. Nothing is saved. |
 | Duplicate email | Add a student with `bilal.ahmed@example.com`. | The email field says another student already uses it. |
-| Read | Click **View** on any student. | A modal shows all 10 fields. |
+| Photo | Click **+ Photo** in the new row and choose a JPG or PNG. | A small preview appears, and the photo shows in the table after saving. |
+| Read | Click **View** on any student. | A modal shows the photo and all 10 fields. |
 | Update | Click **Edit**, change the semester, save. | The row shows the new value. |
 | Delete | Click **Delete**, then **Cancel**. Repeat and confirm. | Cancel keeps the student. Confirming removes the row and lowers the total. |
 | Search | Type `Karachi` in the search box. | Only students with a matching field remain. |
@@ -135,7 +148,7 @@ https://cdn.jsdelivr.net/npm/datatables.net-responsive-bs5@3.0.3/js/responsive.b
 | Problem | Fix |
 |---|---|
 | "Could not connect to the database" | Start MySQL in XAMPP, import `database.sql`, and check the settings at the top of `db.php`. |
-| "Something went wrong on the server" | Check that the `students` table exists. Details are in XAMPP's `apache/logs/error.log` or `php/logs/php_error_log`. |
+| "Something went wrong on the server" | Check that the `students` table exists and has the `photo` column (see "How photos work"). Details are in XAMPP's `apache/logs/error.log` or `php/logs/php_error_log`. |
 | You see PHP code instead of the page | Open it through `http://localhost/student-management/`, not as a file. |
 | The page has no styling | Check your internet connection. |
 | Apache or MySQL does not start | Another program is probably using port 80 or 3306. Close it, or change the port in XAMPP. |

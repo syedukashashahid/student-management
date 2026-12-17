@@ -15,6 +15,7 @@ if (!$exists->fetch()) {
     send_json(['success' => false, 'message' => 'This student no longer exists.'], 404);
 }
 
+// COALESCE keeps the old photo when no new one was chosen.
 $statement = $db->prepare(
     'UPDATE students SET
         full_name = :full_name,
@@ -25,7 +26,8 @@ $statement = $db->prepare(
         date_of_birth = :date_of_birth,
         department = :department,
         semester = :semester,
-        address = :address
+        address = :address,
+        photo = COALESCE(:photo, photo)
      WHERE student_id = :student_id'
 );
 save_student($statement, $student + ['student_id' => $id]);

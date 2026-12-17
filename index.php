@@ -64,6 +64,7 @@ $yesterday = date('Y-m-d', strtotime('yesterday'));   // the latest allowed date
                 <thead class="table-light">
                     <tr>
                         <th>ID</th>
+                        <th>Photo</th>
                         <th>Full Name</th>
                         <th>Father Name</th>
                         <th>Email</th>
@@ -84,6 +85,13 @@ $yesterday = date('Y-m-d', strtotime('yesterday'));   // the latest allowed date
                 <tbody id="addRow" class="d-none">
                     <tr class="table-primary align-top">
                         <td><input class="form-control form-control-sm" style="width: 3.25rem" value="Auto" aria-label="Student ID, created automatically" disabled></td>
+                        <td class="photo-field position-relative">
+                            <input type="file" class="btn-check photo-file" id="add_photo" form="addForm" accept="image/*">
+                            <label class="btn btn-outline-primary btn-sm text-nowrap" for="add_photo">+ Photo</label>
+                            <label class="d-none" for="add_photo" role="button"><img class="photo-preview rounded-circle" width="32" height="32" alt="Chosen photo. Click to change it."></label>
+                            <input type="hidden" form="addForm" name="photo">
+                            <div class="invalid-feedback"></div>
+                        </td>
                         <td>
                             <input type="text" class="form-control form-control-sm" style="min-width: 6.5rem" form="addForm" name="full_name" aria-label="Full Name" maxlength="100" required>
                             <div class="invalid-feedback"></div>
@@ -110,7 +118,7 @@ $yesterday = date('Y-m-d', strtotime('yesterday'));   // the latest allowed date
                             <div class="invalid-feedback text-wrap"></div>
                         </td>
                         <td>
-                            <select class="form-select form-select-sm" style="min-width: 9rem" form="addForm" name="department" aria-label="Department" required><?= option_list(DEPARTMENTS) ?></select>
+                            <select class="form-select form-select-sm" style="min-width: 7.75rem" form="addForm" name="department" aria-label="Department" required><?= option_list(DEPARTMENTS) ?></select>
                             <div class="invalid-feedback"></div>
                         </td>
                         <td>
@@ -189,6 +197,17 @@ $yesterday = date('Y-m-d', strtotime('yesterday'));   // the latest allowed date
                         <select class="form-select" id="semester" name="semester" required><?= option_list(range(1, MAX_SEMESTER)) ?></select>
                         <div class="invalid-feedback"></div>
                     </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="edit_photo">Photo (optional)</label>
+                        <div class="photo-field d-flex gap-2">
+                            <img class="photo-preview rounded-circle flex-shrink-0" width="38" height="38" alt="Current photo">
+                            <div class="flex-grow-1">
+                                <input type="file" class="form-control photo-file" id="edit_photo" accept="image/*">
+                                <input type="hidden" name="photo">
+                                <div class="invalid-feedback"></div>
+                            </div>
+                        </div>
+                    </div>
                     <div class="col-12">
                         <label class="form-label" for="address">Address</label>
                         <textarea class="form-control" id="address" name="address" rows="2" maxlength="255" required></textarea>
@@ -213,6 +232,7 @@ $yesterday = date('Y-m-d', strtotime('yesterday'));   // the latest allowed date
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
+                <img id="viewPhoto" class="rounded-circle d-block mx-auto mb-3" width="120" height="120" alt="Student photo">
                 <dl class="row mb-0" id="viewDetails"></dl>
             </div>
             <div class="modal-footer">
@@ -281,6 +301,76 @@ $(function () {
         showAlert('danger', answer && answer.message ? answer.message : 'Could not reach the server. Please try again.');
     }
 
+    // ---------- Photos ----------
+
+    // Draws a simple dummy picture for a student without a photo. The colours depend on the ID,
+    // so each student keeps the same picture.
+    function dummyPhoto(student) {
+        const id = Number(student.student_id);
+        const pick = function (list, step) { return list[Math.floor(id / step) % list.length]; };
+        const background = pick(['#cfe2ff', '#d1e7dd', '#fff3cd', '#f8d7da', '#e2d9f3'], 1);
+        const shirt = pick(['#0d6efd', '#198754', '#fd7e14', '#6f42c1', '#20c997', '#d63384', '#495057'], 1);
+        const skin = pick(['#f1c9a5', '#e0ac7e', '#c68642', '#a86b3c'], 1);
+        const hair = pick(['#2b1d14', '#1c1c1c', '#4a2c17'], 1);
+        const longHair = student.gender === 'Female' || (student.gender === 'Other' && id % 2 === 0);
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">' +
+            '<rect width="80" height="80" fill="' + background + '"/>' +
+            (longHair ? '<path d="M21 36C21 10 59 10 59 36V60H21Z" fill="' + hair + '"/>' : '') +
+            '<path d="M12 80C12 62 26 58 40 58S68 62 68 80Z" fill="' + shirt + '"/>' +
+            '<path d="M34 46H46V58C46 64 34 64 34 58Z" fill="' + skin + '"/>' +
+            '<ellipse cx="40" cy="37" rx="14" ry="16" fill="' + skin + '"/>' +
+            (longHair
+                ? '<path d="M25 38C24 16 56 16 55 38C53 30 46 27 38 25C35 30 28 31 25 38Z" fill="' + hair + '"/>'
+                : '<path d="M25 35C22 14 58 14 55 35C53 29 50 27 40 27S27 29 25 35Z" fill="' + hair + '"/>') +
+            '<circle cx="34.5" cy="38" r="1.6" fill="#222"/><circle cx="45.5" cy="38" r="1.6" fill="#222"/>' +
+            '<path d="M35 45Q40 49 45 45" stroke="#222" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>';
+        return 'data:image/svg+xml,' + encodeURIComponent(svg);
+    }
+
+    // The address of the student's own photo, or a dummy picture if there is none.
+    function photoAddress(student) {
+        return student.photo
+            ? 'photo.php?student_id=' + student.student_id + '&v=' + student.photo
+            : dummyPhoto(student);
+    }
+
+    // Cuts the middle square out of a picture and makes it 200 x 200, so it is small enough for the database.
+    function shrinkPhoto(image) {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 200;
+        const context = canvas.getContext('2d');
+        const side = Math.min(image.naturalWidth, image.naturalHeight);
+        context.fillStyle = '#fff';   // behind transparent pictures
+        context.fillRect(0, 0, 200, 200);
+        context.drawImage(image, (image.naturalWidth - side) / 2, (image.naturalHeight - side) / 2, side, side, 0, 0, 200, 200);
+        return canvas.toDataURL('image/jpeg', 0.8);
+    }
+
+    // Runs when a photo is chosen in the Add row or the Edit form.
+    $(document).on('change', '.photo-file', function () {
+        const input = this;
+        const field = $(input).closest('.photo-field');
+        const hidden = field.find('[name=photo]').val('').removeClass('is-invalid');
+        if (!input.files.length) {
+            return;
+        }
+        const image = new Image();
+        image.onload = function () {
+            const photo = shrinkPhoto(image);
+            URL.revokeObjectURL(image.src);
+            hidden.val(photo.split(',')[1]);   // only the base64 part
+            field.find('.photo-preview').attr('src', photo);
+            // In the Add row, the chosen photo replaces the "+ Photo" button.
+            field.children('label.btn').addClass('d-none').next('label').removeClass('d-none');
+        };
+        image.onerror = function () {
+            URL.revokeObjectURL(image.src);
+            input.value = '';
+            showFieldError(input, 'Choose a JPG or PNG picture.');
+        };
+        image.src = URL.createObjectURL(input.files[0]);
+    });
+
     // ---------- DataTable (READ) ----------
 
     // Show loading errors as a Bootstrap alert, not as a browser popup.
@@ -299,6 +389,15 @@ $(function () {
         // responsivePriority: the lowest numbers stay visible longest on small screens
         columns: [
             { data: 'student_id', responsivePriority: 3 },
+            {
+                data: null,
+                orderable: false,
+                searchable: false,
+                responsivePriority: 4,
+                render: function (data, type, student) {
+                    return '<img class="rounded-circle" width="40" height="40" alt="" src="' + photoAddress(student) + '">';
+                }
+            },
             { data: 'full_name', render: safeText, responsivePriority: 1 },
             { data: 'father_name', render: safeText, responsivePriority: 8 },
             { data: 'email', render: safeText, responsivePriority: 6 },
@@ -351,6 +450,9 @@ $(function () {
     function resetForm(form) {
         form[0].reset();
         $(form[0].elements).removeClass('is-invalid');
+        // reset() does not clear hidden inputs or bring back the "+ Photo" button.
+        $(form[0].elements.photo).val('')
+            .siblings('label').addClass('d-none').filter('.btn').removeClass('d-none');
     }
 
     $(document).on('input change', '.is-invalid', function () {
@@ -438,7 +540,12 @@ $(function () {
         loadStudent($(this), function (student) {
             resetForm(editForm);
             // The database column names and the input names are the same.
-            $.each(student, function (name, value) { $(editForm[0].elements[name]).val(value); });
+            $.each(student, function (name, value) {
+                if (name !== 'photo') {
+                    $(editForm[0].elements[name]).val(value);
+                }
+            });
+            editForm.find('.photo-preview').attr('src', photoAddress(student));
             editModal.show();
         });
     });
@@ -468,6 +575,7 @@ $(function () {
 
     $('#studentsTable').on('click', '.view-button', function () {
         loadStudent($(this), function (student) {
+            $('#viewPhoto').attr('src', photoAddress(student));
             $('#viewDetails').empty();
             $.each(labels, function (name, label) {
                 $('#viewDetails').append(
