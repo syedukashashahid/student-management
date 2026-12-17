@@ -1,8 +1,37 @@
 # Student Management System
 
-A web page for adding, viewing, editing and deleting student records. The records are stored in MySQL.
+A web application for adding, viewing, editing and deleting student records. All work is done from one dashboard with a searchable table and pop-up forms.
 
-Built with HTML, CSS, Bootstrap 5, JavaScript, jQuery, DataTables, PHP (PDO) and MySQL.
+**Submitted by:** Syed Ukasha
+
+| | |
+|---|---|
+| **Live site** | <https://student-management-bay-eight.vercel.app> |
+| **Source code** | <https://github.com/syedukashashahid/student-management> |
+| **Username** | `admin` |
+| **Password** | `syed1234` |
+
+The sample students are invented. Please do not enter real personal information.
+
+## Features
+
+- **Create, read, update and delete** students through Bootstrap modals, without reloading the page
+- **Data table** with search, sorting, pagination and a "show entries" dropdown
+- **Total Students counter** that updates after every change
+- **Validation** in the browser and again on the server, with a clear message for each field
+- **Login page**, so only a logged-in user can see or change records
+- **Prepared SQL statements**, which prevent SQL injection
+- **Responsive layout** for desktop, tablet and mobile
+
+## Technology
+
+HTML5, CSS3, Bootstrap 5, JavaScript, jQuery (AJAX), DataTables, PHP (PDO) and MySQL.
+
+**About the database:** the project runs on MySQL in XAMPP, using `database.sql`. The live site uses Neon, a Postgres database, because Vercel does not offer MySQL. The PHP pages are the same; `db.php` chooses the right connection.
+
+## Student fields
+
+Student ID (created automatically), Full Name, Father Name, Email Address, Phone Number, Gender, Date of Birth, Department, Semester and Address.
 
 ## 1. Install and run with XAMPP
 
@@ -13,7 +42,7 @@ Built with HTML, CSS, Bootstrap 5, JavaScript, jQuery, DataTables, PHP (PDO) and
    - Linux: `/opt/lampp/htdocs/student-management`
 3. Open the XAMPP Control Panel and start **Apache** and **MySQL**.
 4. Import the database (section 2).
-5. Open <http://localhost/student-management/> in your browser and log in with `admin` and `admin123`. This password only works on your own computer.
+5. Open <http://localhost/student-management/> in your browser and log in with username `admin` and password `admin123`. This password is for XAMPP only. The live site uses the one at the top of this page.
 
 You need an internet connection, because Bootstrap, jQuery and DataTables load from a CDN.
 
@@ -97,7 +126,7 @@ https://cdn.jsdelivr.net/npm/datatables.net-responsive-bs5@3.0.3/js/responsive.b
 | Sorting | Click the **Full Name** heading twice. | The order changes to A-Z, then Z-A. |
 | Pagination | Change the entries dropdown to 5. | The table splits into more pages. |
 | Responsive | Make the browser window narrow. | Some columns move under the arrow beside the ID. |
-| Permanent storage | Reload the page, then look at `students` in phpMyAdmin. | Your changes are in both places. |
+| Permanent storage | Reload the page. In XAMPP, also look at `students` in phpMyAdmin. | Your changes are still there. |
 
 ## 6. If something goes wrong
 
@@ -111,7 +140,7 @@ https://cdn.jsdelivr.net/npm/datatables.net-responsive-bs5@3.0.3/js/responsive.b
 
 ## 7. Limits
 
-- **The login is basic.** Everyone shares one user name and password, and there is no limit on wrong guesses. Use a long random password, and do not store real student data online with this setup.
+- **The login is basic.** Everyone shares one user name and password, and there is no limit on wrong guesses. The demo password is also published here, so the live site is only for sample data.
 - **The table loads every student at once.** This is simple and fine for a few thousand records. For many more, switch DataTables to server-side processing.
 
 ## 8. Put it online with Vercel and Neon
@@ -122,6 +151,6 @@ Vercel runs the PHP files through a community runtime, `vercel-php`. Vercel has 
 2. On Vercel, choose **Add New > Project**, import the repository and deploy it.
 3. In the Vercel project, open **Storage**, create a **Neon** database on the free plan and connect it to this project. Leave the variable prefix empty.
 4. Open the database in Neon, go to **SQL Editor**, paste all of `database_neon.sql` and run it.
-5. In the Vercel project, open **Settings > Environment Variables**. Check that `DATABASE_URL` is there, then add `APP_PASSWORD` with a long password you choose.
+5. In the Vercel project, open **Settings > Environment Variables**. Check that `DATABASE_URL` is there, then add `APP_PASSWORD` with the password you want for the site.
 6. Open **Deployments** and redeploy the newest one. Variables only take effect in a new deployment.
 7. Open the site and log in as `admin` with your `APP_PASSWORD`.
